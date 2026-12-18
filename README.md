@@ -71,10 +71,12 @@ The API is deliberately small (`/health`, `GET/POST /items`, in memory) so the p
 
 Measured from this repository's own Actions runs:
 
-| Run | Time |
-|---|---|
-| CI, first run (cold caches) | _to be measured_ |
-| CI, re-run (warm caches) | _to be measured_ |
+| Run | Whole CI | Build and test | Container job |
+|---|---|---|---|
+| First run, cold caches (18 Dec 2026) | 3m 09s | 20s | 2m 32s |
+| Re-run, warm caches | 2m 30s (−21%) | 24s | 1m 58s (−22%) |
+
+The security jobs run beside the build, so they add no time to the critical path (build → container). The slowest remaining step is the vulnerability database download for Grype; caching it is the next speed-up.
 
 ## What I'd do next
 
