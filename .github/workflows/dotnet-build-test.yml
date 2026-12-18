@@ -1,0 +1,54 @@
+# Reusable: restore, build and test a .NET solution.
+# Call it from another repository with:
+#   uses: MindCycle/secure-delivery-pipeline/.github/workflows/dotnet-build-test.yml@v1
+name: .NET build and test
+
+on:
+  workflow_call:
+    inputs:
+      solution:
+        description: Solution or project to build.
+        type: string
+        default: SecureDelivery.slnx
+      configuration:
+        type: string
+        default: Release
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Packages are cached by the hash of every lock file, so a warm run skips the download.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore (locked)
+        run: dotnet restore "${{ inputs.solution }}" --locked-mode
+
+      - name: Build (warnings are errors)
+        run: dotnet build "${{ inputs.solution }}" --no-restore -c "${{ inputs.configuration }}"
+
+      - name: Test
+        run: >
+          dotnet test --solution "${{ inputs.solution }}" --no-build -c "${{ inputs.configuration }}"
+          --results-directory "${{ runner.temp }}/TestResults" --report-xunit-trx
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/TestResults
+          retention-days: 14
